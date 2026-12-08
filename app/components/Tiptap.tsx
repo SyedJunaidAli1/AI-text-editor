@@ -1,6 +1,7 @@
 "use client";
 
 import { EditorContent, useEditorState, Editor } from "@tiptap/react";
+import { BubbleMenu } from "@tiptap/react/menus";
 import { Button } from "@/components/ui/button";
 import { Toggle } from "@/components/ui/toggle";
 import { Separator } from "@/components/ui/separator";
@@ -41,6 +42,7 @@ import {
   TextStrikethroughIcon,
   TextSubscriptIcon,
   TextSuperscriptIcon,
+  TextTIcon,
   TextUnderlineIcon,
   TextIndentIcon,
 } from "@phosphor-icons/react";
@@ -177,6 +179,7 @@ const Tiptap = ({
           setDescription={setDescription}
         />
       )}
+      {editor && <BubbleToolbar editor={editor} />}
       <EditorContent editor={editor} />
     </>
   );
@@ -201,11 +204,15 @@ const ToolToggle = ({
   label,
   pressed,
   onPressedChange,
+  size,
+  className,
   children,
 }: {
   label: string;
   pressed: boolean;
   onPressedChange: () => void;
+  size?: "default" | "sm" | "lg";
+  className?: string;
   children: ReactNode;
 }) => (
   <WithHoverCard label={label}>
@@ -213,6 +220,8 @@ const ToolToggle = ({
       pressed={pressed}
       onPressedChange={onPressedChange}
       aria-label={label}
+      size={size}
+      className={className}
     >
       {children}
     </Toggle>
@@ -566,6 +575,154 @@ const Toolbar = ({
         </ToolToggle>
       </div>
     </section>
+  );
+};
+
+const BubbleToolbar = ({ editor }: { editor: Editor }) => {
+  const editorState = useEditorState({
+    editor,
+    selector: (ctx) => ({
+      isBold: ctx.editor.isActive("bold") ?? false,
+      isItalic: ctx.editor.isActive("italic") ?? false,
+      isUnderline: ctx.editor.isActive("underline") ?? false,
+      isStrike: ctx.editor.isActive("strike") ?? false,
+      isCode: ctx.editor.isActive("code") ?? false,
+      isLink: ctx.editor.isActive("link") ?? false,
+      headingLevel:
+        ([1, 2, 3, 4] as const).find((level) =>
+          ctx.editor.isActive("heading", { level }),
+        ) ?? null,
+    }),
+  });
+
+  const headings: { level: 1 | 2 | 3 | 4; label: string }[] = [
+    { level: 1, label: "Heading 1" },
+    { level: 2, label: "Heading 2" },
+    { level: 3, label: "Heading 3" },
+    { level: 4, label: "Heading 4" },
+  ];
+
+  const activeHeading = headings.find(
+    (h) => h.level === editorState.headingLevel,
+  );
+
+  return (
+    <BubbleMenu
+      editor={editor}
+      options={{ placement: "top", offset: 8 }}
+      shouldShow={({ editor: currentEditor, state }) =>
+        !state.selection.empty && !currentEditor.isActive("codeBlock")
+      }
+      className="z-50 flex items-center gap-0.5 rounded-2xl border bg-popover p-1 shadow-2xl"
+    >
+      <DropdownMenu>
+        <WithHoverCard label="Text style">
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="sm" className="gap-1 px-2">
+              {activeHeading ? <TextHIcon size={16} /> : <TextTIcon size={16} />}
+              <span className="text-xs">
+                {activeHeading ? activeHeading.label : "Text"}
+              </span>
+              <CaretDownIcon size={12} />
+            </Button>
+          </DropdownMenuTrigger>
+        </WithHoverCard>
+        <DropdownMenuContent align="start" className="min-w-40">
+          <DropdownMenuItem
+            onClick={() => editor.chain().focus().setParagraph().run()}
+          >
+            Text
+          </DropdownMenuItem>
+          {headings.map((h) => (
+            <DropdownMenuItem
+              key={h.level}
+              onClick={() => {
+                if (editor.isActive("heading", { level: h.level })) {
+                  editor.chain().focus().setParagraph().run();
+                } else {
+                  editor
+                    .chain()
+                    .focus()
+                    .toggleHeading({ level: h.level })
+                    .run();
+                }
+              }}
+              className={
+                editor.isActive("heading", { level: h.level })
+                  ? "bg-accent"
+                  : ""
+              }
+            >
+              {h.label}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <Separator orientation="vertical" className="mx-1 h-5" />
+
+      <ToolToggle
+        label="Bold"
+        pressed={editorState.isBold}
+        onPressedChange={() => editor.chain().focus().toggleBold().run()}
+        size="sm"
+        className="h-8 min-w-8 px-2"
+      >
+        <TextBIcon size={16} />
+      </ToolToggle>
+      <ToolToggle
+        label="Italic"
+        pressed={editorState.isItalic}
+        onPressedChange={() => editor.chain().focus().toggleItalic().run()}
+        size="sm"
+        className="h-8 min-w-8 px-2"
+      >
+        <TextItalicIcon size={16} />
+      </ToolToggle>
+      <ToolToggle
+        label="Underline"
+        pressed={editorState.isUnderline}
+        onPressedChange={() =>
+          editor.chain().focus().toggleUnderline().run()
+        }
+        size="sm"
+        className="h-8 min-w-8 px-2"
+      >
+        <TextUnderlineIcon size={16} />
+      </ToolToggle>
+      <ToolToggle
+        label="Strikethrough"
+        pressed={editorState.isStrike}
+        onPressedChange={() => editor.chain().focus().toggleStrike().run()}
+        size="sm"
+        className="h-8 min-w-8 px-2"
+      >
+        <TextStrikethroughIcon size={16} />
+      </ToolToggle>
+      <ToolToggle
+        label="Inline Code"
+        pressed={editorState.isCode}
+        onPressedChange={() => editor.chain().focus().toggleCode().run()}
+        size="sm"
+        className="h-8 min-w-8 px-2"
+      >
+        <CodeIcon size={16} />
+      </ToolToggle>
+
+      {editorState.isLink ? (
+        <ToolToggle
+          label="Unlink"
+          pressed
+          onPressedChange={() => editor.chain().focus().unsetLink().run()}
+          size="sm"
+          className="h-8 min-w-8 px-2"
+        >
+          <LinkBreakIcon size={16} />
+        </ToolToggle>
+      ) : (
+        <LinkComponent editor={editor} />
+      )}
+    </BubbleMenu>
   );
 };
 
