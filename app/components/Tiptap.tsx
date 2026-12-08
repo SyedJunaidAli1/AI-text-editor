@@ -579,6 +579,15 @@ const Toolbar = ({
 };
 
 const BubbleToolbar = ({ editor }: { editor: Editor }) => {
+  const bubbleRef = useRef<HTMLDivElement>(null);
+  const [bubbleContainer, setBubbleContainer] = useState<HTMLDivElement | null>(
+    null,
+  );
+
+  useEffect(() => {
+    setBubbleContainer(bubbleRef.current);
+  }, []);
+
   const editorState = useEditorState({
     editor,
     selector: (ctx) => ({
@@ -608,6 +617,7 @@ const BubbleToolbar = ({ editor }: { editor: Editor }) => {
 
   return (
     <BubbleMenu
+      ref={bubbleRef}
       editor={editor}
       options={{ placement: "top", offset: 8 }}
       shouldShow={({ editor: currentEditor, state }) =>
@@ -615,7 +625,7 @@ const BubbleToolbar = ({ editor }: { editor: Editor }) => {
       }
       className="z-50 flex items-center gap-0.5 rounded-2xl border bg-popover p-1 shadow-2xl"
     >
-      <DropdownMenu>
+      <DropdownMenu modal={false}>
         <WithHoverCard label="Text style">
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="sm" className="gap-1 px-2">
@@ -627,7 +637,11 @@ const BubbleToolbar = ({ editor }: { editor: Editor }) => {
             </Button>
           </DropdownMenuTrigger>
         </WithHoverCard>
-        <DropdownMenuContent align="start" className="min-w-40">
+        <DropdownMenuContent
+          align="start"
+          className="min-w-40"
+          container={bubbleContainer}
+        >
           <DropdownMenuItem
             onClick={() => editor.chain().focus().setParagraph().run()}
           >

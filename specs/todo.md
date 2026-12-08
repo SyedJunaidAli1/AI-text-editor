@@ -47,6 +47,9 @@
 - [x] add animation for qna
 - [x] ai component the responsee we get ui (is not good)
 - [x] readme for the project
+- [x] hover cards on editor toolbar controls (shows the tool name on hover)
+- [x] shadcn hover-card component added in ui components
+- [x] selection bubble menu in editor (text style dropdown, marks and link)
 
 #bug
 
@@ -58,3 +61,4 @@
 - [x] creating new doc is broken by implemention new inputs
 - [x] found a bug that doubles que/response in ai chatbot
 - [x] ai chat width of markdown is not response for biggers messages fix that
+- [x] dropdown inside bubble menu was detached/misplaced (fixed by portaling dropdown into bubble menu element)
