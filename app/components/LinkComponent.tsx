@@ -19,9 +19,15 @@ import {
 
 type Props = {
   editor: Editor;
+  showHoverCard?: boolean;
+  size?: "default" | "sm";
 };
 
-const LinkComponent = ({ editor }: Props) => {
+const LinkComponent = ({
+  editor,
+  showHoverCard = true,
+  size = "default",
+}: Props) => {
   const [url, setUrl] = useState("");
 
   const isLink = editor.isActive("link");
@@ -36,20 +42,26 @@ const LinkComponent = ({ editor }: Props) => {
     }
   }, [isLink, editor]);
 
+  const trigger = (
+    <PopoverTrigger asChild>
+      <Toggle pressed={isLink} size={size}>
+        <LinkSimpleIcon size={32} />
+      </Toggle>
+    </PopoverTrigger>
+  );
+
   return (
     <Popover>
-      <HoverCard openDelay={200} closeDelay={100}>
-        <HoverCardTrigger asChild>
-          <PopoverTrigger asChild>
-            <Toggle pressed={isLink}>
-              <LinkSimpleIcon size={32} />
-            </Toggle>
-          </PopoverTrigger>
-        </HoverCardTrigger>
-        <HoverCardContent className="w-auto px-3 py-1.5 text-xs">
-          Link
-        </HoverCardContent>
-      </HoverCard>
+      {showHoverCard ? (
+        <HoverCard openDelay={200} closeDelay={100}>
+          <HoverCardTrigger asChild>{trigger}</HoverCardTrigger>
+          <HoverCardContent className="w-auto px-3 py-1.5 text-xs">
+            Link
+          </HoverCardContent>
+        </HoverCard>
+      ) : (
+        trigger
+      )}
 
       <PopoverContent className="w-64 space-y-2">
         <Input
