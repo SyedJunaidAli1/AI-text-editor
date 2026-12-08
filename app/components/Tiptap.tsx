@@ -42,7 +42,6 @@ import {
   TextStrikethroughIcon,
   TextSubscriptIcon,
   TextSuperscriptIcon,
-  TextTIcon,
   TextUnderlineIcon,
   TextIndentIcon,
 } from "@phosphor-icons/react";
@@ -579,15 +578,6 @@ const Toolbar = ({
 };
 
 const BubbleToolbar = ({ editor }: { editor: Editor }) => {
-  const bubbleRef = useRef<HTMLDivElement>(null);
-  const [bubbleContainer, setBubbleContainer] = useState<HTMLDivElement | null>(
-    null,
-  );
-
-  useEffect(() => {
-    setBubbleContainer(bubbleRef.current);
-  }, []);
-
   const editorState = useEditorState({
     editor,
     selector: (ctx) => ({
@@ -597,27 +587,11 @@ const BubbleToolbar = ({ editor }: { editor: Editor }) => {
       isStrike: ctx.editor.isActive("strike") ?? false,
       isCode: ctx.editor.isActive("code") ?? false,
       isLink: ctx.editor.isActive("link") ?? false,
-      headingLevel:
-        ([1, 2, 3, 4] as const).find((level) =>
-          ctx.editor.isActive("heading", { level }),
-        ) ?? null,
     }),
   });
 
-  const headings: { level: 1 | 2 | 3 | 4; label: string }[] = [
-    { level: 1, label: "Heading 1" },
-    { level: 2, label: "Heading 2" },
-    { level: 3, label: "Heading 3" },
-    { level: 4, label: "Heading 4" },
-  ];
-
-  const activeHeading = headings.find(
-    (h) => h.level === editorState.headingLevel,
-  );
-
   return (
     <BubbleMenu
-      ref={bubbleRef}
       editor={editor}
       options={{ placement: "top", offset: 8 }}
       shouldShow={({ editor: currentEditor, state }) =>
@@ -625,56 +599,6 @@ const BubbleToolbar = ({ editor }: { editor: Editor }) => {
       }
       className="z-50 flex items-center gap-0.5 rounded-2xl border bg-popover p-1 shadow-2xl"
     >
-      <DropdownMenu modal={false}>
-        <WithHoverCard label="Text style">
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="gap-1 px-2">
-              {activeHeading ? <TextHIcon size={16} /> : <TextTIcon size={16} />}
-              <span className="text-xs">
-                {activeHeading ? activeHeading.label : "Text"}
-              </span>
-              <CaretDownIcon size={12} />
-            </Button>
-          </DropdownMenuTrigger>
-        </WithHoverCard>
-        <DropdownMenuContent
-          align="start"
-          className="min-w-40"
-          container={bubbleContainer}
-        >
-          <DropdownMenuItem
-            onClick={() => editor.chain().focus().setParagraph().run()}
-          >
-            Text
-          </DropdownMenuItem>
-          {headings.map((h) => (
-            <DropdownMenuItem
-              key={h.level}
-              onClick={() => {
-                if (editor.isActive("heading", { level: h.level })) {
-                  editor.chain().focus().setParagraph().run();
-                } else {
-                  editor
-                    .chain()
-                    .focus()
-                    .toggleHeading({ level: h.level })
-                    .run();
-                }
-              }}
-              className={
-                editor.isActive("heading", { level: h.level })
-                  ? "bg-accent"
-                  : ""
-              }
-            >
-              {h.label}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      <Separator orientation="vertical" className="mx-1 h-5" />
-
       <ToolToggle
         label="Bold"
         pressed={editorState.isBold}
