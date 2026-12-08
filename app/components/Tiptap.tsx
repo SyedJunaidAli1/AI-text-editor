@@ -10,7 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { saveDocument } from "@/server/document";
 import LinkComponent from "@/app/components/LinkComponent";
 import { useQuery } from "@tanstack/react-query";
@@ -45,6 +45,11 @@ import {
   TextIndentIcon,
 } from "@phosphor-icons/react";
 import { Input } from "@/components/ui/input";
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "@/components/ui/hover-card";
 
 const Tiptap = ({
   docId,
@@ -177,6 +182,43 @@ const Tiptap = ({
   );
 };
 
+const WithHoverCard = ({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) => (
+  <HoverCard openDelay={200} closeDelay={100}>
+    <HoverCardTrigger asChild>{children}</HoverCardTrigger>
+    <HoverCardContent className="w-auto px-3 py-1.5 text-xs">
+      {label}
+    </HoverCardContent>
+  </HoverCard>
+);
+
+const ToolToggle = ({
+  label,
+  pressed,
+  onPressedChange,
+  children,
+}: {
+  label: string;
+  pressed: boolean;
+  onPressedChange: () => void;
+  children: ReactNode;
+}) => (
+  <WithHoverCard label={label}>
+    <Toggle
+      pressed={pressed}
+      onPressedChange={onPressedChange}
+      aria-label={label}
+    >
+      {children}
+    </Toggle>
+  </WithHoverCard>
+);
+
 const Toolbar = ({
   editor,
   title,
@@ -257,32 +299,38 @@ const Toolbar = ({
       </div>
 
       <div className="w-full flex flex-wrap items-center border-b gap-2">
-        <Button
-          onClick={() => editor.chain().focus().undo().run()}
-          variant="ghost"
-        >
-          <ArrowUUpLeftIcon size={32} />
-        </Button>
-        <Button
-          onClick={() => editor.chain().focus().redo().run()}
-          variant="ghost"
-        >
-          <ArrowUUpRightIcon size={32} />
-        </Button>
+        <WithHoverCard label="Undo">
+          <Button
+            onClick={() => editor.chain().focus().undo().run()}
+            variant="ghost"
+          >
+            <ArrowUUpLeftIcon size={32} />
+          </Button>
+        </WithHoverCard>
+        <WithHoverCard label="Redo">
+          <Button
+            onClick={() => editor.chain().focus().redo().run()}
+            variant="ghost"
+          >
+            <ArrowUUpRightIcon size={32} />
+          </Button>
+        </WithHoverCard>
 
         <Separator orientation="vertical" />
 
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="px-2">
-              <div className="flex items-center gap-1">
-                {headings.find((h) =>
-                  editor.isActive("heading", { level: h.level }),
-                )?.icon || <TextHIcon size={32} />}
-                <CaretDownIcon size={32} />
-              </div>
-            </Button>
-          </DropdownMenuTrigger>
+          <WithHoverCard label="Heading">
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm" className="px-2">
+                <div className="flex items-center gap-1">
+                  {headings.find((h) =>
+                    editor.isActive("heading", { level: h.level }),
+                  )?.icon || <TextHIcon size={32} />}
+                  <CaretDownIcon size={32} />
+                </div>
+              </Button>
+            </DropdownMenuTrigger>
+          </WithHoverCard>
 
           <DropdownMenuContent>
             {headings.map((h) => {
@@ -313,21 +361,23 @@ const Toolbar = ({
 
         {/* ✅ Fixed: value now reflects orderedList correctly */}
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="px-2 gap-0">
-              {editorState.isBulletList && <ListIcon size={32} />}
-              {editorState.isOrderedList && <ListNumbersIcon size={32} />}
-              {editorState.isTaskList && <ListChecksIcon size={32} />}
-              {!editorState.isBulletList &&
-                !editorState.isOrderedList &&
-                !editorState.isTaskList && (
-                  <div className="flex gap-0 p-0">
-                    <ListIcon size={32} />
-                    <CaretDownIcon size={32} />
-                  </div>
-                )}
-            </Button>
-          </DropdownMenuTrigger>
+          <WithHoverCard label="List">
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm" className="px-2 gap-0">
+                {editorState.isBulletList && <ListIcon size={32} />}
+                {editorState.isOrderedList && <ListNumbersIcon size={32} />}
+                {editorState.isTaskList && <ListChecksIcon size={32} />}
+                {!editorState.isBulletList &&
+                  !editorState.isOrderedList &&
+                  !editorState.isTaskList && (
+                    <div className="flex gap-0 p-0">
+                      <ListIcon size={32} />
+                      <CaretDownIcon size={32} />
+                    </div>
+                  )}
+              </Button>
+            </DropdownMenuTrigger>
+          </WithHoverCard>
           <DropdownMenuContent>
             <DropdownMenuItem
               onClick={() => editor.chain().focus().toggleBulletList().run()}
@@ -350,67 +400,77 @@ const Toolbar = ({
           </DropdownMenuContent>
         </DropdownMenu>
 
-        <Toggle
+        <ToolToggle
+          label="Blockquote"
           pressed={editorState.isBlockquote}
           onPressedChange={() =>
             editor.chain().focus().toggleBlockquote().run()
           }
-          aria-label="Blockquote"
         >
           <TextIndentIcon size={32} className="w-4 h-4" />
-        </Toggle>
-        <Toggle
+        </ToolToggle>
+        <ToolToggle
+          label="Code Block"
           pressed={editorState.isCodeBlock}
-          onPressedChange={() => editor.chain().focus().toggleCodeBlock().run()}
-          aria-label="Code Block"
+          onPressedChange={() =>
+            editor.chain().focus().toggleCodeBlock().run()
+          }
         >
           <CodeBlockIcon size={32} />
-        </Toggle>
+        </ToolToggle>
 
         <Separator orientation="vertical" />
 
-        <Toggle
+        <ToolToggle
+          label="Bold"
           pressed={editorState.isBold}
           onPressedChange={() => editor.chain().focus().toggleBold().run()}
-          aria-label="Bold"
         >
           <TextBIcon size={32} />
-        </Toggle>
-        <Toggle
+        </ToolToggle>
+        <ToolToggle
+          label="Italic"
           pressed={editorState.isItalic}
-          onPressedChange={() => editor.chain().focus().toggleItalic().run()}
-          aria-label="Italic"
+          onPressedChange={() =>
+            editor.chain().focus().toggleItalic().run()
+          }
         >
           <TextItalicIcon size={32} />
-        </Toggle>
-        <Toggle
+        </ToolToggle>
+        <ToolToggle
+          label="Strikethrough"
           pressed={editorState.isStrike}
-          onPressedChange={() => editor.chain().focus().toggleStrike().run()}
-          aria-label="Strike"
+          onPressedChange={() =>
+            editor.chain().focus().toggleStrike().run()
+          }
         >
           <TextStrikethroughIcon size={32} />
-        </Toggle>
-        <Toggle
+        </ToolToggle>
+        <ToolToggle
+          label="Inline Code"
           pressed={editorState.isCode}
           onPressedChange={() => editor.chain().focus().toggleCode().run()}
-          aria-label="Code"
         >
           <CodeIcon size={32} />
-        </Toggle>
-        <Toggle
+        </ToolToggle>
+        <ToolToggle
+          label="Underline"
           pressed={editorState.isUnderline}
-          onPressedChange={() => editor.chain().focus().toggleUnderline().run()}
-          aria-label="Underline"
+          onPressedChange={() =>
+            editor.chain().focus().toggleUnderline().run()
+          }
         >
           <TextUnderlineIcon size={32} />
-        </Toggle>
+        </ToolToggle>
 
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm">
-              <HighlighterIcon size={32} />
-            </Button>
-          </DropdownMenuTrigger>
+          <WithHoverCard label="Highlight">
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm">
+                <HighlighterIcon size={32} />
+              </Button>
+            </DropdownMenuTrigger>
+          </WithHoverCard>
 
           <DropdownMenuContent className="flex items-center gap-2 px-2 py-2">
             {colors.map((color) => (
@@ -434,73 +494,76 @@ const Toolbar = ({
         </DropdownMenu>
 
         {editorState.isLink ? (
-          <Toggle
+          <ToolToggle
+            label="Unlink"
             pressed
             onPressedChange={() => editor.chain().focus().unsetLink().run()}
           >
             <LinkBreakIcon size={32} />
-          </Toggle>
+          </ToolToggle>
         ) : (
           <LinkComponent editor={editor} />
         )}
 
         <Separator orientation="vertical" />
 
-        <Toggle
+        <ToolToggle
+          label="Superscript"
           pressed={editorState.isSuperscript}
           onPressedChange={() =>
             editor.chain().focus().toggleSuperscript().run()
           }
-          aria-label="Superscript"
         >
           <TextSuperscriptIcon size={32} />
-        </Toggle>
-        <Toggle
+        </ToolToggle>
+        <ToolToggle
+          label="Subscript"
           pressed={editorState.isSubscript}
-          onPressedChange={() => editor.chain().focus().toggleSubscript().run()}
-          aria-label="Subscript"
+          onPressedChange={() =>
+            editor.chain().focus().toggleSubscript().run()
+          }
         >
           <TextSubscriptIcon size={32} />
-        </Toggle>
+        </ToolToggle>
 
         <Separator orientation="vertical" />
 
-        <Toggle
+        <ToolToggle
+          label="Align Left"
           pressed={editorState.isAlignLeft}
           onPressedChange={() =>
             editor.chain().focus().setTextAlign("left").run()
           }
-          aria-label="Align Left"
         >
           <TextAlignLeftIcon size={32} />
-        </Toggle>
-        <Toggle
+        </ToolToggle>
+        <ToolToggle
+          label="Align Center"
           pressed={editorState.isAlignCenter}
           onPressedChange={() =>
             editor.chain().focus().setTextAlign("center").run()
           }
-          aria-label="Align Center"
         >
           <TextAlignCenterIcon size={32} />
-        </Toggle>
-        <Toggle
+        </ToolToggle>
+        <ToolToggle
+          label="Align Right"
           pressed={editorState.isAlignRight}
           onPressedChange={() =>
             editor.chain().focus().setTextAlign("right").run()
           }
-          aria-label="Align Right"
         >
           <TextAlignRightIcon size={32} />
-        </Toggle>
-        <Toggle
+        </ToolToggle>
+        <ToolToggle
+          label="Align Justify"
           pressed={editorState.isAlignJustify}
           onPressedChange={() =>
             editor.chain().focus().setTextAlign("justify").run()
           }
-          aria-label="Align Justify"
         >
           <TextAlignJustifyIcon size={32} />
-        </Toggle>
+        </ToolToggle>
       </div>
     </section>
   );

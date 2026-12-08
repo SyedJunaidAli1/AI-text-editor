@@ -11,6 +11,11 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { LinkSimpleIcon } from "@phosphor-icons/react";
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "@/components/ui/hover-card";
 
 type Props = {
   editor: Editor;
@@ -33,11 +38,18 @@ const LinkComponent = ({ editor }: Props) => {
 
   return (
     <Popover>
-      <PopoverTrigger asChild>
-        <Toggle pressed={isLink}>
-          <LinkSimpleIcon size={32} />
-        </Toggle>
-      </PopoverTrigger>
+      <HoverCard openDelay={200} closeDelay={100}>
+        <HoverCardTrigger asChild>
+          <PopoverTrigger asChild>
+            <Toggle pressed={isLink}>
+              <LinkSimpleIcon size={32} />
+            </Toggle>
+          </PopoverTrigger>
+        </HoverCardTrigger>
+        <HoverCardContent className="w-auto px-3 py-1.5 text-xs">
+          Link
+        </HoverCardContent>
+      </HoverCard>
 
       <PopoverContent className="w-64 space-y-2">
         <Input
